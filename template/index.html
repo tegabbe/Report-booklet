@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Booklet</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header>
+  <h1>📒 Report Booklet</h1>
+  <span class="badge">MODE RÉEL</span>
+</header>
+
+<main>
+
+  <!-- ===== TABLEAU DE BORD ===== -->
+  <section>
+    <h2>Aujourd'hui — {{ summary.date }}</h2>
+    <div class="cards">
+      <div class="card green">
+        <span class="label">💰 Encaissé</span>
+        <span class="value">{{ "{:,.0f}".format(summary.cash_in) }} {{ currency }}</span>
+      </div>
+      <div class="card blue">
+        <span class="label">🛒 Ventes</span>
+        <span class="value">{{ "{:,.0f}".format(summary.sales_total) }} {{ currency }}</span>
+      </div>
+      <div class="card orange">
+        <span class="label">📥 Créances clients</span>
+        <span class="value">{{ "{:,.0f}".format(summary.receivables_open) }} {{ currency }}</span>
+      </div>
+      <div class="card red">
+        <span class="label">📤 Dettes fournisseurs</span>
+        <span class="value">{{ "{:,.0f}".format(summary.payables_open) }} {{ currency }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ONGLETS ===== -->
+  <section>
+    <div class="tabs">
+      <button class="tab active" data-tab="sale">🛍️ Vente</button>
+      <button class="tab" data-tab="customer">👤 Client</button>
+      <button class="tab" data-tab="product">📦 Produit</button>
+      <button class="tab" data-tab="supplier">🚚 Fournisseur</button>
+      <button class="tab" data-tab="payment">💵 Encaisser</button>
+      <button class="tab" data-tab="expense">🧾 Dépense</button>
+      <button class="tab" data-tab="debtors">📥 Dettes clients</button>
+      <button class="tab" data-tab="tools">⚙️ Outils</button>
+      <button class="tab" data-tab="history">📜 Historique</button>
+    </div>
+
+    <!-- === VENTE === -->
+    <div class="panel active" id="panel-sale">
+      <h3>Nouvelle vente</h3>
+      <label>Client (obligatoire pour crédit)</label>
+      <select id="sale-customer"><option value="">— Client comptant —</option></select>
+
+      <label>Produit</label>
+      <select id="sale-product"><option value="">— Choisir —</option></select>
+
+      <div class="row">
+        <div>
+          <label>Quantité</label>
+          <input type="number" id="sale-qty" value="1" min="0.01" step="0.01">
+        </div>
+        <div>
+          <label>Prix unitaire</label>
+          <input type="number" id="sale-price" value="0" min="0" step="1">
+        </div>
+      </div>
+
+      <label class="checkbox">
+        <input type="checkbox" id="sale-credit"> Vente à crédit
+      </label>
+
+      <div id="credit-fields" style="display:none">
+        <label>Montant payé maintenant</label>
+        <input type="number" id="sale-paid" value="0" min="0" step="1">
+        <label>Échéance</label>
+        <input type="date" id="sale-due">
+      </div>
+
+      <button class="primary" onclick="submitSale()">✅ Enregistrer la vente</button>
+      <div id="sale-result"></div>
+    </div>
+
+    <!-- === CLIENT === -->
+    <div class="panel" id="panel-customer">
+      <h3>Nouveau client</h3>
+      <label>Nom *</label>
+      <input type="text" id="cust-name" placeholder="Alice Mbarga">
+      <label>Surnom</label>
+      <input type="text" id="cust-nickname">
+      <label>Téléphone</label>
+      <input type="text" id="cust-phone">
+      <label>Adresse</label>
+      <input type="text" id="cust-address">
+      <button class="primary" onclick="submitCustomer()">✅ Créer</button>
+      <div id="cust-result"></div>
+
+      <h3 style="margin-top:24px">Rechercher un client</h3>
+      <input type="text" id="cust-search" placeholder="Nom ou téléphone..." oninput="searchCustomers()">
+      <div id="cust-list"></div>
+    </div>
+
+    <!-- === PRODUIT === -->
+    <div class="panel" id="panel-product">
+      <h3>Nouveau produit</h3>
+      <label>Nom *</label>
+      <input type="text" id="prod-name" placeholder="Riz 25kg">
+      <label>Code / SKU</label>
+      <input type="text" id="prod-sku">
+      <div class="row">
+        <div><label>Prix vente *</label><input type="number" id="prod-price" value="0" min="0"></div>
+        <div><label>Coût achat</label><input type="number" id="prod-cost" value="0" min="0"></div>
+      </div>
+      <div class="row">
+        <div><label>Stock initial</label><input type="number" id="prod-stock" value="0" min="0" step="0.01"></div>
+        <div><label>Unité</label><input type="text" id="prod-unit" value="unit"></div>
+      </div>
+      <button class="primary" onclick="submitProduct()">✅ Créer</button>
+      <div id="prod-result"></div>
+
+      <h3 style="margin-top:24px">Rechercher un produit</h3>
+      <input type="text" id="prod-search" placeholder="Nom ou SKU..." oninput="searchProducts()">
+      <div id="prod-list"></div>
+    </div>
+
+    <!-- === FOURNISSEUR === -->
+    <div class="panel" id="panel-supplier">
+      <h3>Nouveau fournisseur</h3>
+      <label>Nom *</label>
+      <input type="text" id="sup-name">
+      <label>Téléphone</label>
+      <input type="text" id="sup-phone">
+      <label>Adresse</label>
+      <input type="text" id="sup-address">
+      <button class="primary" onclick="submitSupplier()">✅ Créer</button>
+      <div id="sup-result"></div>
+
+      <h3 style="margin-top:24px">Facture fournisseur</h3>
+      <select id="inv-supplier"><option value="">— Fournisseur —</option></select>
+      <label>Montant</label>
+      <input type="number" id="inv-amount" value="0" min="1">
+      <label>Échéance</label>
+      <input type="date" id="inv-due">
+      <label>Description</label>
+      <input type="text" id="inv-desc">
+      <button class="primary" onclick="submitInvoice()">✅ Enregistrer facture</button>
+      <div id="inv-result"></div>
+    </div>
+
+    <!-- === PAIEMENT === -->
+    <div class="panel" id="panel-payment">
+      <h3>Encaisser un client</h3>
+      <select id="pay-customer"><option value="">— Client —</option></select>
+      <label>Montant reçu</label>
+      <input type="number" id="pay-amount" value="0" min="1">
+      <label>Méthode</label>
+      <select id="pay-method">
+        <option value="CASH">Espèces</option>
+        <option value="MOBILE_MONEY">Mobile Money</option>
+        <option value="TRANSFER">Virement</option>
+      </select>
+      <button class="primary" onclick="submitPayment()">✅ Encaisser</button>
+      <div id="pay-result"></div>
+
+      <h3 style="margin-top:24px">Payer un fournisseur</h3>
+      <select id="pay-supplier"><option value="">— Fournisseur —</option></select>
+      <label>Montant payé</label>
+      <input type="number" id="pay-sup-amount" value="0" min="1">
+      <button class="primary" onclick="submitSupplierPayment()">✅ Payer fournisseur</button>
+      <div id="pay-sup-result"></div>
+    </div>
+
+    <!-- === DÉPENSE === -->
+    <div class="panel" id="panel-expense">
+      <h3>Dépense courante</h3>
+      <label>Montant *</label>
+      <input type="number" id="exp-amount" value="0" min="1">
+      <label>Description *</label>
+      <input type="text" id="exp-desc" placeholder="Carburant, loyer, etc.">
+      <label>Méthode</label>
+      <select id="exp-method">
+        <option value="CASH">Espèces</option>
+        <option value="MOBILE_MONEY">Mobile Money</option>
+      </select>
+      <button class="primary" onclick="submitExpense()">✅ Enregistrer dépense</button>
+      <div id="exp-result"></div>
+    </div>
+    <!-- === DETTES CLIENTS === -->
+<div class="panel" id="panel-debtors">
+  <h3>Qui me doit de l'argent ?</h3>
+  <div id="debtors-list">Chargement...</div>
+</div>
+
+    <!-- === HISTORIQUE === -->
+<div class="panel" id="panel-history">
+  <h3>Dernières opérations</h3>
+  <div id="history-list">Chargement...</div>
+</div>
+
+    <!-- === OUTILS === -->
+    <div class="panel" id="panel-tools">
+      <h3>Outils</h3>
+      <button class="secondary" onclick="exportApex()">📤 Exporter pour Apex (JSON)</button>
+      <button class="secondary" onclick="backupDB()">💾 Sauvegarder la base</button>
+      <button class="secondary" onclick="location.reload()">🔄 Rafraîchir</button>
+      <div id="tools-result"></div>
+
+      <h3 style="margin-top:24px">⚠️ Stocks bas</h3>
+      <div id="stock-alerts">Chargement...</div>
+    </div>
+
+  </section>
+</main>
+
+<footer>Report Booklet v1.0 — 100 % hors ligne</footer>
+
+<script>
+const API = {
+  async post(url, body) {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body),
+    });
+    return r.json();
+  },
+  async get(url) { return (await fetch(url)).json(); }
+};
+
+function show(el, msg, ok = true) {
+  document.getElementById(el).innerHTML =
+    `<div class="msg ${ok ? 'ok' : 'err'}">${msg}</div>`;
+}
+
+/* Onglets */
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+  };
+});
+
+/* Remplissage des selects */
+async function loadSelects() {
+  const customers = await API.get('/api/customers');
+  const products = await API.get('/api/products');
+  const suppliers = await API.get('/api/suppliers');
+
+  fill('sale-customer', customers, c => `${c.name}${c.nickname ? ' ('+c.nickname+')' : ''}`, '— Client comptant —');
+  fill('pay-customer', customers, c => c.name, '— Client —');
+  fill('sale-product', products, p => `${p.name} (stock: ${p.stock_qty}, ${p.unit_price} FCFA)`, '— Choisir un produit —');
+  fill('inv-supplier', suppliers, s => s.name, '— Fournisseur —');
+  fill('pay-supplier', suppliers, s => s.name, '— Fournisseur —');
+}
+
+function fill(id, items, labelFn, firstText) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = `<option value="">${firstText}</option>` +
+    items.map(i => `<option value="${i.id}" data-price="${i.unit_price || ''}">${labelFn(i)}</option>`).join('');
+}
+
+/* Vente */
+document.getElementById('sale-product').onchange = () => {
+  const sel = document.getElementById('sale-product');
+  const price = sel.selectedOptions[0]?.dataset.price;
+  if (price) document.getElementById('sale-price').value = price;
+};
+document.getElementById('sale-credit').onchange = e => {
+  document.getElementById('credit-fields').style.display = e.target.checked ? 'block' : 'none';
+};
+
+async function submitSale() {
+  const productId = document.getElementById('sale-product').value;
+  const qty = parseFloat(document.getElementById('sale-qty').value);
+  const price = parseFloat(document.getElementById('sale-price').value);
+  const credit = document.getElementById('sale-credit').checked;
+  const customerId = document.getElementById('sale-customer').value || null;
+  const paid = parseFloat(document.getElementById('sale-paid').value || 0);
+  const due = document.getElementById('sale-due').value || null;
+
+  if (!productId || qty <= 0) return show('sale-result', 'Produit et quantité requis', false);
+  if (credit && !customerId) return show('sale-result', 'Crédit : choisir un client', false);
+
+  const r = await API.post('/api/sales', {
+    customer_id: customerId,
+    lines: [{product_id: productId, quantity: qty, unit_price: price}],
+    paid_amount: credit ? paid : 0,
+    credit,
+    due_date: due,
+  });
+  if (r.ok) {
+    show('sale-result', `✅ Vente enregistrée — ${r.amount} FCFA`);
+    setTimeout(() => location.reload(), 1200);
+  } else show('sale-result', '❌ ' + r.error, false);
+}
+
+/* Client */
+async function submitCustomer() {
+  const name = document.getElementById('cust-name').value.trim();
+  if (!name) return show('cust-result', 'Nom obligatoire', false);
+  const r = await API.post('/api/customers', {
+    name,
+    nickname: document.getElementById('cust-nickname').value || null,
+    phone: document.getElementById('cust-phone').value || null,
+    address: document.getElementById('cust-address').value || null,
+  });
+  if (r.ok) {
+    show('cust-result', `✅ Client créé : ${r.name}`);
+    ['cust-name', 'cust-nickname', 'cust-phone', 'cust-address'].forEach(id => document.getElementById(id).value = '');
+    loadSelects();
+  } else show('cust-result', '❌ ' + r.error, false);
+}
+async function searchCustomers() {
+  const q = document.getElementById('cust-search').value;
+  if (!q) return document.getElementById('cust-list').innerHTML = '';
+  const list = await API.get('/api/customers?q=' + encodeURIComponent(q));
+  document.getElementById('cust-list').innerHTML = list.map(c =>
+    `<div class="item"><strong>${c.name}</strong> — ${c.phone || '—'}</div>`
+  ).join('') || '<div class="msg">Aucun résultat</div>';
+}
+
+/* Produit */
+async function submitProduct() {
+  const name = document.getElementById('prod-name').value.trim();
+  if (!name) return show('prod-result', 'Nom obligatoire', false);
+  const r = await API.post('/api/products', {
+    name,
+    sku: document.getElementById('prod-sku').value || null,
+    unit_price: parseFloat(document.getElementById('prod-price').value || 0),
+    unit_cost: parseFloat(document.getElementById('prod-cost').value || 0),
+    initial_stock: parseFloat(document.getElementById('prod-stock').value || 0),
+    unit: document.getElementById('prod-unit').value || 'unit',
+  });
+  if (r.ok) {
+    show('prod-result', `✅ Produit créé : ${r.name}`);
+    ['prod-name', 'prod-sku'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('prod-price').value = 0;
+    document.getElementById('prod-stock').value = 0;
+    loadSelects();
+  } else show('prod-result', '❌ ' + r.error, false);
+}
+async function searchProducts() {
+  const q = document.getElementById('prod-search').value;
+  if (!q) return document.getElementById('prod-list').innerHTML = '';
+  const list = await API.get('/api/products?q=' + encodeURIComponent(q));
+  document.getElementById('prod-list').innerHTML = list.map(p =>
+    `<div class="item"><strong>${p.name}</strong> — stock: ${p.stock_qty} — ${p.unit_price} FCFA</div>`
+  ).join('') || '<div class="msg">Aucun résultat</div>';
+}
+
+/* Fournisseur */
+async function submitSupplier() {
+  const name = document.getElementById('sup-name').value.trim();
+  if (!name) return show('sup-result', 'Nom obligatoire', false);
+  const r = await API.post('/api/suppliers', {
+    name,
+    phone: document.getElementById('sup-phone').value || null,
+    address: document.getElementById('sup-address').value || null,
+  });
+  if (r.ok) {
+    show('sup-result', `✅ Fournisseur créé : ${r.name}`);
+    ['sup-name', 'sup-phone', 'sup-address'].forEach(id => document.getElementById(id).value = '');
+    loadSelects();
+  } else show('sup-result', '❌ ' + r.error, false);
+}
+async function submitInvoice() {
+  const supplierId = document.getElementById('inv-supplier').value;
+  const amount = parseFloat(document.getElementById('inv-amount').value);
+  if (!supplierId) return show('inv-result', 'Choisir fournisseur', false);
+  if (!amount || amount <= 0) return show('inv-result', 'Montant invalide', false);
+  const r = await API.post('/api/supplier-invoices', {
+    supplier_id: supplierId,
+    amount,
+    due_date: document.getElementById('inv-due').value || null,
+    description: document.getElementById('inv-desc').value || null,
+  });
+  if (r.ok) {
+    show('inv-result', `✅ Facture enregistrée — ${r.amount} FCFA`);
+    setTimeout(() => location.reload(), 1200);
+  } else show('inv-result', '❌ ' + r.error, false);
+}
+
+/* Paiements */
+async function submitPayment() {
+  const cid = document.getElementById('pay-customer').value;
+  const amount = parseFloat(document.getElementById('pay-amount').value);
+  if (!cid) return show('pay-result', 'Choisir client', false);
+  if (!amount || amount <= 0) return show('pay-result', 'Montant invalide', false);
+  const r = await API.post('/api/payments', {
+    customer_id: cid, amount,
+    method: document.getElementById('pay-method').value,
+  });
+  if (r.ok) {
+    show('pay-result', `✅ Encaissement — ${r.amount} FCFA`);
+    setTimeout(() => location.reload(), 1200);
+  } else show('pay-result', '❌ ' + r.error, false);
+}
+async function submitSupplierPayment() {
+  const sid = document.getElementById('pay-supplier').value;
+  const amount = parseFloat(document.getElementById('pay-sup-amount').value);
+  if (!sid) return show('pay-sup-result', 'Choisir fournisseur', false);
+  if (!amount || amount <= 0) return show('pay-sup-result', 'Montant invalide', false);
+  const r = await API.post('/api/payments', {supplier_id: sid, amount});
+  if (r.ok) {
+    show('pay-sup-result', `✅ Paiement fournisseur — ${r.amount} FCFA`);
+    setTimeout(() => location.reload(), 1200);
+  } else show('pay-sup-result', '❌ ' + r.error, false);
+}
+
+/* Dépense */
+async function submitExpense() {
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const desc = document.getElementById('exp-desc').value.trim();
+  if (!amount || amount <= 0) return show('exp-result', 'Montant invalide', false);
+  if (!desc) return show('exp-result', 'Description obligatoire', false);
+  const r = await API.post('/api/expenses', {
+    amount, description: desc,
+    method: document.getElementById('exp-method').value,
+  });
+  if (r.ok) {
+    show('exp-result', '✅ Dépense enregistrée');
+    document.getElementById('exp-amount').value = 0;
+    document.getElementById('exp-desc').value = '';
+  } else show('exp-result', '❌ ' + r.error, false);
+}
+
+/* Outils */
+async function exportApex() {
+  const r = await API.get('/api/export/apex');
+  if (r.ok) show('tools-result', `✅ Export : ${r.path}`);
+  else show('tools-result', '❌ ' + r.error, false);
+}
+async function backupDB() {
+  const r = await API.get('/api/backup');
+  if (r.ok) show('tools-result', `✅ Sauvegarde : ${r.path}`);
+  else show('tools-result', '❌ ' + r.error, false);
+}
+
+/* Init */
+(async () => {
+  loadSelects();
+  const alerts = await API.get('/api/alerts');
+  const html = alerts.low_stock.length
+    ? alerts.low_stock.map(p => `<div class="item alert">⚠️ ${p.name} — stock: ${p.stock_qty}</div>`).join('')
+    : '<div class="msg ok">Aucun stock bas ✅</div>';
+  document.getElementById('stock-alerts').innerHTML = html;
+})();
+/* Débiteurs & Relance WhatsApp */
+async function loadDebtors() {
+  const list = await API.get('/api/debtors');
+  const container = document.getElementById('debtors-list');
+  
+  if (list.length === 0) {
+    container.innerHTML = '<div class="msg ok">Aucun débiteur. Tout le monde est à jour ✅</div>';
+    return;
+  }
+
+  container.innerHTML = list.map(d => `
+    <div class="item" style="display:flex; justify-content:space-between; align-items:center; padding: 12px; margin-bottom: 8px; background: #fef2f2; border-left: 4px solid #ef4444; border-radius: 8px;">
+      <div>
+        <strong>${d.name}</strong> ${d.nickname ? '('+d.nickname+')' : ''}<br>
+        <span style="color: #b91c1c; font-weight: bold;">${d.total_due.toLocaleString()} FCFA</span>
+        <br><small style="color: #666;">Échéance: ${d.oldest_due || 'Non définie'}</small>
+      </div>
+      <button class="secondary" style="width: auto; margin:0; padding: 8px 12px; background:#25D366; color:white; border:none;" onclick="relancer('${d.id}')">📱 Relancer</button>
+    </div>
+  `).join('');
+}
+
+async function relancer(customerId) {
+  const r = await API.get('/api/customers/' + customerId + '/reminder');
+  if (r.ok) {
+    // Ouvre WhatsApp avec le message pré-rempli
+    const url = "https://wa.me/?text=" + encodeURIComponent(r.text);
+    window.open(url, '_blank');
+  } else {
+    alert("Erreur: " + r.error);
+  }
+}
+
+// Appeler loadDebtors quand on clique sur l'onglet
+document.querySelector('[data-tab="debtors"]').addEventListener('click', loadDebtors);
+
+/* Historique */
+async function loadHistory() {
+  const list = await API.get('/api/transactions');
+  const container = document.getElementById('history-list');
+  
+  if (list.length === 0) {
+    container.innerHTML = '<div class="msg ok">Aucune opération enregistrée.</div>';
+    return;
+  }
+
+  container.innerHTML = list.map(t => {
+    let typeLabel = t.type === 'SALE_CASH' ? 'Vente comptant' : 
+                    t.type === 'SALE_CREDIT' ? 'Vente à crédit' :
+                    t.type === 'EXPENSE' ? 'Dépense' : 'Facture fournisseur';
+    let badgeColor = t.status === 'ACTIVE' ? '#10b981' : '#ef4444';
+    let cancelBtn = t.status === 'ACTIVE' ? 
+      `<button class="secondary" style="width:auto; margin:0; padding:6px 10px; font-size:12px; color:#ef4444; border-color:#ef4444;" onclick="cancelTx('${t.id}')">Annuler</button>` : '';
+    
+    return `
+      <div class="item" style="margin-bottom: 8px; border-left: 4px solid ${badgeColor};">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong>${typeLabel}</strong> ${t.customer_name ? '- ' + t.customer_name : ''}<br>
+            <span style="color: #555; font-size: 13px;">${t.occurred_at.substring(0, 16).replace('T', ' à ')}</span>
+            ${t.status === 'CANCELLED' ? `<br><small style="color:#ef4444">Annulé: ${t.cancel_reason}</small>` : ''}
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:bold; color: ${t.type === 'EXPENSE' ? '#ef4444' : '#1a1a1a'};">
+              ${t.amount.toLocaleString()} FCFA
+            </div>
+            ${cancelBtn}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function cancelTx(tid) {
+  const reason = prompt("Pourquoi annuler cette transaction ? (ex: erreur de saisie)");
+  if (!reason) return;
+  const r = await API.post('/api/transactions/' + tid + '/cancel', {reason});
+  if (r.ok) {
+    loadHistory(); // Recharge la liste
+  } else {
+    alert('Erreur : ' + r.error);
+  }
+}
+
+document.querySelector('[data-tab="history"]').addEventListener('click', loadHistory);
+</script>
+
+</body>
+</html>

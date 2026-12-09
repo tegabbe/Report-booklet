@@ -23,7 +23,7 @@ class AppConfig:
     def from_env(cls) -> "AppConfig":
         base = Path(os.environ.get("RB_HOME", "."))
         return cls(
-            db_path=Path(os.environ.get("RB_DB", ".")),
+            db_path=Path(os.environ.get("RB_DB", base/"report_booklet.sqlite3")),
             merchant_id=os.environ.get("RB_MERCHANT_ID", "MERCHANT-001"),
             merchant_name=os.environ.get("RB_MERCHANT_NAME", "Ma Boutique"),
             backup_dir=Path(os.environ.get("RB_BACKUP_DIR", base / "backups")),

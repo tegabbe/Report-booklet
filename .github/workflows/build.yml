@@ -30,14 +30,16 @@ jobs:
 
       - name: Pre-install Android build-tools
         run: |
-          export ANDROID_HOME=$HOME/.buildozer/android/platform/android-sdk
-          mkdir -p $ANDROID_HOME/cmdline-tools
-          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
-          unzip -q /tmp/cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools
-          mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33"
-          echo "$ANDROID_HOME/build-tools/33.0.2" >> $GITHUB_PATH
+         export ANDROID_HOME=$HOME/.buildozer/android/platform/android-sdk
+         mkdir -p $ANDROID_HOME/cmdline-tools
+         wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
+         unzip -q /tmp/cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools
+         mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+         rm -rf $ANDROID_HOME/tools
+         ln -s $ANDROID_HOME/cmdline-tools/latest $ANDROID_HOME/tools
+         yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+         $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools"
+         $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" "build-tools;33.0.2"
 
       - name: Cache buildozer
         uses: actions/cache@v4

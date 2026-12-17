@@ -22,6 +22,17 @@ jobs:
           pip install --upgrade pip setuptools wheel
           pip install buildozer cython==0.29.37
 
+      - name: Pre-install Android build-tools
+        run: |
+          export ANDROID_HOME=$HOME/.buildozer/android/platform/android-sdk
+          mkdir -p $ANDROID_HOME/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d $ANDROID_HOME/cmdline-tools
+          mv $ANDROID_HOME/cmdline-tools/cmdline-tools $ANDROID_HOME/cmdline-tools/latest
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;33.0.2" "platforms;android-33"
+          echo "$ANDROID_HOME/build-tools/33.0.2" >> $GITHUB_PATH
+
       - name: Cache buildozer
         uses: actions/cache@v4
         with:
